@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Omeza · AR Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1 id="brand-name">Omeza</h1>
+      <small id="brand-tagline"></small>
+    </div>
+    <div class="row" style="gap:8px">
+      <span id="table-chip" class="chip table hidden"></span>
+      <button id="btn-ai" class="icon-btn" title="Recognise a dish with the camera">AI Finder</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <main>
+    <div id="tracker"></div>
+    <div id="menu"></div>
+  </main>
+
+  <button id="cartbar" class="cartbar hidden"></button>
+  <div id="overlay"></div>
+
+  <script type="module" src="js/menu.js"></script>
+</body>
+</html>

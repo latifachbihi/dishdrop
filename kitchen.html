@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitchen display</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="staff">
+  <header class="topbar">
+    <div class="brand"><h1 id="brand-name">Omeza</h1><small>Kitchen display</small></div>
+    <div class="row" style="gap:8px" id="top-right">
+      <button id="sound" class="icon-btn">Enable sound</button>
+      <a class="icon-btn" href="admin.html" style="text-decoration:none">Admin</a>
+    </div>
+  </header>
+  <main>
+    <div class="cols">
+      <section class="col"><h2>New <span id="n-new">0</span></h2><div id="col-new"></div></section>
+      <section class="col"><h2>Preparing <span id="n-preparing">0</span></h2><div id="col-preparing"></div></section>
+      <section class="col"><h2>Served <span id="n-served">0</span></h2><div id="col-served"></div></section>
+    </div>
+  </main>
+  <script type="module">
+    import { APP } from './js/config.js';
+    import { getStore, toMillis } from './js/store.js';
+    import { $, money, esc, timeAgo, footer, modeBadge } from './js/common.js';
+
+    $('#brand-name').textContent = APP.name;
+    footer();
+    const store = await getStore();
+    $('#top-right').prepend(modeBadge(store.mode));
+
+    let soundOn = false, audio = null, known = null, latest = [];
+    $('#sound').addEventListener('click', () => {
+      audio ??= new (window.AudioContext || window.webkitAudioContext)();
+      soundOn = !soundOn;
+      $('#sound').textContent = soundOn ? 'Sound on' : 'Enable sound';
+    });
+    const ding = () => {
+      if (!soundOn || !audio) return;
+      [880, 1320].forEach((f, i) => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = f; o.connect(g); g.connect(audio.destination);
+        const t = audio.currentTime + i * 0.18;
+        g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+        o.start(t); o.stop(t + 0.3);
+      });
+    };
+
+    const next = { new: ['preparing', 'Start preparing'], preparing: ['served', 'Mark served'], served: null };
+
+    function render(orders) {
+      latest = orders;
+      const fresh = known ? orders.filter((o) => !known.has(o.id)).map((o) => o.id) : [];
+      if (fresh.length) ding();
+      known = new Set(orders.map((o) => o.id));
+      for (const status of ['new', 'preparing', 'served']) {
+        const list = orders.filter((o) => (o.status || 'new') === status)
+          .sort((a, b) => status === 'served' ? toMillis(b.createdAt) - toMillis(a.createdAt) : toMillis(a.createdAt) - toMillis(b.createdAt))
+          .slice(0, status === 'served' ? 12 : 50);
+        $(`#n-${status}`).textContent = list.length;
+        $(`#col-${status}`).innerHTML = list.map((o) => `
+          <article class="order${fresh.includes(o.id) ? ' fresh' : ''}">
+            <div class="row"><span class="tbl">Table ${esc(o.table)}</span><span class="muted">${timeAgo(toMillis(o.createdAt))}</span></div>
+            <ul>${(o.items || []).map((i) => `<li><b>${i.qty} ×</b> ${esc(i.name)}</li>`).join('')}</ul>
+            <div class="row"><span class="muted">#${esc(String(o.id).slice(0, 6).toUpperCase())}</span><b>${money(o.total)}</b></div>
+            ${next[status] ? `<div class="actions"><button class="btn ${status === 'new' ? 'accent' : 'primary'}" data-id="${esc(o.id)}" data-to="${next[status][0]}">${next[status][1]}</button></div>` : ''}
+          </article>`).join('') || '<p class="muted" style="padding:8px">Nothing here</p>';
+      }
+      document.querySelectorAll('[data-to]').forEach((b) => b.addEventListener('click', () => store.updateOrder(b.dataset.id, { status: b.dataset.to })));
+    }
+    store.subscribeOrders(render);
+    setInterval(() => render(latest), 30000); // refresh "x min ago"
+  </script>
+</body>
+</html>

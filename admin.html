@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="staff">
+  <header class="topbar">
+    <div class="brand"><h1 id="brand-name">Omeza</h1><small>Manager dashboard</small></div>
+    <div class="row" style="gap:8px" id="top-right">
+      <a class="icon-btn" href="kitchen.html" style="text-decoration:none">Kitchen</a>
+      <a class="icon-btn" href="qr.html" style="text-decoration:none">Table QR codes</a>
+    </div>
+  </header>
+  <main>
+    <div class="kpis">
+      <div class="kpi"><span class="muted">Orders today</span><b id="k-orders">0</b></div>
+      <div class="kpi"><span class="muted">Revenue today</span><b id="k-revenue">0</b></div>
+      <div class="kpi"><span class="muted">Waiting in kitchen</span><b id="k-waiting">0</b></div>
+      <div class="kpi"><span class="muted">Top item today</span><b id="k-top" style="font-size:20px">–</b></div>
+    </div>
+
+    <h2 class="section-title">Add a dish</h2>
+    <form id="add" class="form">
+      <input name="name" placeholder="Name" required>
+      <select name="category" id="cat-select"></select>
+      <input name="price" type="number" step="0.5" min="0" placeholder="Price (MAD)" required>
+      <input name="description" placeholder="Short description">
+      <input name="glb" placeholder="models/dish.glb (optional)">
+      <input name="usdz" placeholder="models/dish.usdz (optional)">
+      <input name="aiLabel" placeholder="AI class name (optional)">
+      <button class="btn primary" type="submit">Add dish</button>
+    </form>
+
+    <h2 class="section-title">Menu <small class="muted" style="font-family:var(--body);text-transform:none;font-size:13px">changes appear instantly on customers' phones</small></h2>
+    <div style="overflow-x:auto">
+      <table class="admin">
+        <thead><tr><th>Dish</th><th>Category</th><th>Price (MAD)</th><th>Available</th><th>3D / AR</th><th>AI label</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="no-print"><button id="reset" class="btn ghost" style="width:auto">Reset menu to default</button></p>
+  </main>
+
+  <script type="module">
+    import { APP } from './js/config.js';
+    import { CATEGORIES } from './js/menu-data.js';
+    import { getStore, toMillis } from './js/store.js';
+    import { $, money, esc, toast, footer, modeBadge } from './js/common.js';
+
+    $('#brand-name').textContent = APP.name;
+    footer();
+    const store = await getStore();
+    $('#top-right').prepend(modeBadge(store.mode));
+    $('#cat-select').innerHTML = CATEGORIES.map((c) => `<option>${esc(c)}</option>`).join('');
+
+    let dishes = [];
+    store.subscribeDishes((list) => {
+      dishes = list;
+      $('#rows').innerHTML = list.map((d) => `
+        <tr>
+          <td><b>${esc(d.name)}</b>${d.verify ? ' <span class="note" title="Price or name to check at the café">check</span>' : ''}</td>
+          <td>${esc(d.category)}</td>
+          <td><input type="number" step="0.5" min="0" value="${Number(d.price)}" data-id="${esc(d.id)}" data-field="price"></td>
+          <td><label class="switch"><input type="checkbox" ${d.available !== false ? 'checked' : ''} data-id="${esc(d.id)}" data-field="available"><span></span></label></td>
+          <td>${d.usdz ? 'Yes' : '<span class="muted">No</span>'}</td>
+          <td class="muted">${esc(d.aiLabel || '–')}</td>
+        </tr>`).join('');
+      $('#rows').querySelectorAll('[data-field]').forEach((el) => el.addEventListener('change', async () => {
+        const patch = { id: el.dataset.id };
+        patch[el.dataset.field] = el.type === 'checkbox' ? el.checked : Number(el.value);
+        await store.saveDish(patch);
+        toast('Saved · live on every menu');
+      }));
+    });
+
+    store.subscribeOrders((orders) => {
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      const today = orders.filter((o) => toMillis(o.createdAt) >= start.getTime());
+      $('#k-orders').textContent = today.length;
+      $('#k-revenue').textContent = money(today.reduce((s, o) => s + (o.total || 0), 0));
+      $('#k-waiting').textContent = orders.filter((o) => o.status !== 'served').length;
+      const counts = {};
+      today.forEach((o) => (o.items || []).forEach((i) => { counts[i.name] = (counts[i.name] || 0) + i.qty; }));
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+      $('#k-top').textContent = top ? `${top[0]} (${top[1]})` : '–';
+    });
+
+    $('#add').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      const id = f.name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      if (dishes.some((d) => d.id === id)) { toast('A dish with this name already exists'); return; }
+      await store.saveDish({ id, ...f, price: Number(f.price), available: true, order: dishes.length });
+      e.target.reset();
+      toast(`${f.name} added to the menu`);
+    });
+
+    $('#reset').addEventListener('click', async () => {
+      if (!window.confirm('Reset the whole menu to the default list?')) return;
+      await store.resetMenu();
+      toast('Menu reset');
+    });
+  </script>
+</body>
+</html>

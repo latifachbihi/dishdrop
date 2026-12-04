@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Table QR codes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="staff">
+  <header class="topbar">
+    <div class="brand"><h1 id="brand-name">Omeza</h1><small>Table QR codes</small></div>
+    <div class="row" style="gap:8px">
+      <button class="icon-btn" onclick="window.print()">Print</button>
+      <a class="icon-btn" href="admin.html" style="text-decoration:none">Admin</a>
+    </div>
+  </header>
+  <main>
+    <p class="muted no-print">Each code opens the menu with its table number, so orders reach the kitchen with the right table. Open this page from the published https link before printing.</p>
+    <div class="qr-grid" id="cards"></div>
+  </main>
+  <script type="module">
+    import { APP } from './js/config.js';
+    import { $, footer } from './js/common.js';
+    $('#brand-name').textContent = APP.name;
+    footer();
+    const base = new URL('index.html', location.href);
+    for (let t = 1; t <= APP.tables; t++) {
+      const url = new URL(base); url.searchParams.set('table', t);
+      const card = document.createElement('div');
+      card.className = 'qr-card';
+      card.innerHTML = `<h3>${APP.name}</h3><div class="muted">Scan to see our menu in 3D on your table</div><div class="qr"></div><h3>Table ${t}</h3>`;
+      $('#cards').appendChild(card);
+      if (window.QRCode) {
+        new QRCode(card.querySelector('.qr'), { text: url.href, width: 180, height: 180, colorDark: '#262321', colorLight: '#fbf8f2' });
+      } else {
+        card.querySelector('.qr').innerHTML = `<small class="muted" style="word-break:break-all">QR library not loaded. Link: ${url.href}</small>`;
+      }
+    }
+  </script>
+</body>
+</html>
