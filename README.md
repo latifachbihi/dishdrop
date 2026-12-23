@@ -2,7 +2,7 @@
 
 Scan the QR code on your table, see each dish in 3D **on the real table at real size**, order from inside AR, and watch the order reach the kitchen live.
 
-Demo restaurant: Omeza, a coffee and pastry shop in Tangier. This is a student concept demo, not the café's official app.
+Demo restaurant: **Coffee X**, a fictional café used to show the concept. This is a student concept demo.
 
 | Page | Who | What it does |
 |---|---|---|
@@ -19,7 +19,7 @@ Demo restaurant: Omeza, a coffee and pastry shop in Tangier. This is a student c
 | 3D viewer and AR | Google `<model-viewer>`: AR Quick Look (ARKit) on iPhone, Scene Viewer (ARCore) on Android |
 | Order button inside AR | AR Quick Look custom action banner (`callToAction`) |
 | Database | Firebase Firestore (live menu and orders) |
-| 3D capture | Scaniverse or Polycam on iPhone (photogrammetry), cleaned in Blender |
+| 3D capture | KIRI Engine on iPhone (photogrammetry), cleaned and converted with Python (trimesh + USD) |
 | AI | Teachable Machine image model in TensorFlow.js |
 | Hosting | GitHub Pages (https, needed for camera and AR) |
 
@@ -52,25 +52,36 @@ service cloud.firestore {
 
 Firebase Storage is not used: it now requires the paid Blaze plan, so the 3D files are hosted on GitHub Pages instead.
 
-## 3. Replace the placeholder 3D models with your scans
+## 3. 3D models
 
-`models/` holds simple placeholder shapes at real size (cup, cinnamon roll, chimney cake, cone). For each real dish:
+| Dish | File | Source |
+|---|---|---|
+| Cappuccino | `models/cappuccino.glb/.usdz` | Scanned by us (KIRI Engine, Photo Scan) |
+| Lemon Cheesecake | `models/lemon-cheesecake.glb/.usdz` | Scanned by us (KIRI Engine, Photo Scan) |
+| Cinnamon Roll | `models/cinnamon-roll.glb/.usdz` | Procedural model made by us (`tools/cinnamon_roll.py`), or Sketchfab |
+| Blueberry Muffin | `models/muffin.glb/.usdz` | Sketchfab, CC BY (see Credits), reduced from 2.5M to 100k triangles |
+| Donut Platter | `models/donut.glb/.usdz` | Sketchfab (see Credits) |
+| Croissant, Hot Chocolate, Iced Latte | `models/<name>.glb/.usdz` | Sketchfab, CC licence (see Credits) |
 
-1. **Scaniverse** on the iPhone → small object mode → 2 slow laps (one level, one from above), daylight, matte plate.
-2. Crop the table away in the app.
-3. Export **USDZ** (for iPhone AR) and **GLB** (for the 3D viewer and Android). Optional: open the GLB in Blender to crop, decimate (aim for a few MB) and check the scale, then re-export.
-4. Put both files in `models/` with the **same names** as the placeholders (e.g. `cinnamon-roll-large.glb` and `.usdz`), or set new paths in `admin.html` / `js/menu-data.js`.
+How we scan a dish: KIRI Engine → **Photo Scan** → 40–70 photos in 3 circles around the plate → export OBJ → crop the table, level, scale to real size, export GLB + USDZ.
+
+A dish whose model file is missing just shows no 3D/AR in the menu, so models can be added one by one.
+
+### Credits (Sketchfab models)
+
+- "Assorted Glazed Donuts for Sweet Cravings" by [author], [licence]: [Sketchfab link]
+- "Muffin HD" by artscan3d, CC BY 4.0: https://sketchfab.com/3d-models/muffin-hd-e0f45130a62f475c86ccdad952160580
 
 ## 4. Train the AI Dish Finder
 
 1. https://teachablemachine.withgoogle.com → **Image project → Standard image model**.
-2. One class per dish, named exactly like the `aiLabel` field: `cinnamon_roll`, `chimney_cake`, `chimney_cone`, `cappuccino`, `chocolat_chaud`, plus a class `none` (empty table, hands, background).
+2. One class per dish, named exactly like the `aiLabel` field: `cappuccino`, `lemon_cheesecake`, `croissant`, `cinnamon_roll`, `donut`, `muffin`, plus a class `none` (empty table, hands, background).
 3. 50 to 100 photos per class from the webcam or uploads, from different angles and lights → **Train model**.
 4. **Export model → TensorFlow.js → Download** → unzip `model.json`, `metadata.json`, `weights.bin` into `ai-model/`.
 
 ## Menu data
 
-`js/menu-data.js` was transcribed from photos of Omeza's menu boards. Items marked `verify: true` (shown as "check" in admin) had prices or names that were hard to read: confirm them at the café.
+`js/menu-data.js` holds the default Coffee X menu (22 items). After changing it, open `admin.html` and click **Reset menu to default** to load it into Firestore.
 
 ## Folder
 
@@ -79,7 +90,7 @@ index.html      customer menu
 kitchen.html    kitchen display
 admin.html      manager dashboard
 qr.html         table QR cards
-css/style.css   Omeza theme
+css/style.css   Coffee X theme
 js/config.js    restaurant name, tables, Firebase config, AI settings
 js/menu-data.js default menu
 js/store.js     Firestore or local demo data layer

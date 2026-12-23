@@ -14,6 +14,22 @@ let dishes = [];
 const cart = new Map(); // dishId -> qty
 let stopCamera = null;
 
+/* ---------- 3D files: hide the 3D/AR parts of a dish until its model is uploaded ---------- */
+const modelExists = new Map(); // url -> Promise<boolean>
+function checkModel(url) {
+  if (!modelExists.has(url)) {
+    modelExists.set(url, fetch(url, { method: 'HEAD' }).then((r) => r.ok).catch(() => false));
+  }
+  return modelExists.get(url);
+}
+async function withExistingModels(list) {
+  return Promise.all(list.map(async (d) => {
+    if (!d.glb) return d;
+    const ok = await checkModel(d.glb);
+    return ok ? d : { ...d, glb: '', usdz: '' };
+  }));
+}
+
 /* ---------- Boot ---------- */
 (async function init() {
   $('#brand-name').textContent = APP.name;
@@ -24,7 +40,7 @@ let stopCamera = null;
 
   store = await getStore();
   if (store.mode === 'local') $('footer.notice').textContent += ' · local demo mode';
-  store.subscribeDishes((list) => { dishes = list; renderMenu(); renderCartBar(); });
+  store.subscribeDishes(async (list) => { dishes = await withExistingModels(list); renderMenu(); renderCartBar(); });
 
   const lastOrder = sessionStorage.getItem('dishdrop.order');
   if (lastOrder) trackOrder(lastOrder);
