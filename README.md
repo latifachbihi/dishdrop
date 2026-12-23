@@ -59,6 +59,7 @@ Firebase Storage is not used: it now requires the paid Blaze plan, so the 3D fil
 | Cappuccino | `models/cappuccino.glb/.usdz` | Scanned by us (KIRI Engine, Photo Scan) |
 | Lemon Cheesecake | `models/lemon-cheesecake.glb/.usdz` | Scanned by us (KIRI Engine, Photo Scan) |
 | Tiramisu | `models/tiramisu.glb/.usdz` | Scanned by us (KIRI Engine, Photo Scan) |
+| Lemon Tart | `models/lemon-tart.glb/.usdz` | Scanned by us (KIRI Engine, Photo Scan) |
 | 9 drinks (espresso, americano, flat white, latte, hot chocolate, mint tea, iced latte, orange juice, lemonade) | `models/<name>.glb/.usdz` | Made by us in code (`tools/make_drinks.py`) |
 | Cinnamon Roll | `models/cinnamon-roll.glb/.usdz` | Procedural model made by us (`tools/cinnamon_roll.py`), or Sketchfab |
 | Blueberry Muffin | `models/muffin.glb/.usdz` | Sketchfab, CC BY (see Credits), reduced from 2.5M to 100k triangles |
@@ -82,7 +83,7 @@ A dish whose model file is missing just shows no 3D/AR in the menu, so models ca
 
 ## Menu data
 
-`js/menu-data.js` holds the default Coffee X menu (15 dishes, all in 3D). After changing it, open `admin.html` and click **Reset menu to default** to load it into Firestore.
+`js/menu-data.js` holds the default Coffee X menu (16 dishes, all in 3D). After changing it, open `admin.html` and click **Reset menu to default** to load it into Firestore.
 
 ## Folder
 

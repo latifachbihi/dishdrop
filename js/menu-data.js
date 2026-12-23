@@ -1,6 +1,6 @@
 // Default menu for Coffee X, a fictional demo café.
 // glb / usdz = 3D model files in models/.
-//   Scanned by us with KIRI Engine: cappuccino, lemon-cheesecake, tiramisu.
+//   Scanned by us with KIRI Engine: cappuccino, lemon-cheesecake, tiramisu, lemon-tart.
 //   Made by us in code (tools/): cinnamon-roll and the drinks (espresso, americano, flat-white, latte, hot-chocolate, mint-tea, iced-latte, orange-juice, lemonade).
 //   From Sketchfab (credited in README): muffin, donut.
 //   Every dish on this menu has a 3D model.
@@ -31,6 +31,7 @@ export const SEED_DISHES = [
 
   // Cakes
   d('tiramisu', 'Tiramisu', 'Cakes', 30, 'Layers of coffee-soaked sponge and mascarpone cream, topped with chocolate shavings.', { ...model('tiramisu', 'tiramisu'), chef: true }),
+  d('lemon-tart', 'Lemon Tart', 'Cakes', 28, 'Shortcrust tart with a smooth lemon dome, a cream ruffle and a sugar daisy.', { ...model('lemon-tart', 'lemon_tart'), chef: true }),
   d('lemon-cheesecake', 'Lemon Cheesecake', 'Cakes', 32, 'Creamy cheesecake on a biscuit base, with a lemon glaze and a fresh lemon slice.', { ...model('lemon-cheesecake', 'lemon_cheesecake'), chef: true }),
 
   // Hot Coffee
